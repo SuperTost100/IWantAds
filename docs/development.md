@@ -25,7 +25,7 @@ node check.mjs
 check.mjs: ok
 ```
 
-CI runs the same test on Node 24, and also parses every JSON file, runs `node --check` on every `.js` and `.mjs` file and lints `userChrome.css` with stylelint 17.16.0. The workflow is [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
+CI runs the same test on Node 24, and also parses every JSON file in the repository root, runs `node --check` on every `.js` and `.mjs` file there and lints `userChrome.css` with stylelint 17.16.0. The workflow is [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
 
 ## Why the repository stays public
 

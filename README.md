@@ -66,7 +66,7 @@ A click switches the group and locks it, so the allowlist leaves it alone while 
 | Click while locked          | Unlocks, and the group follows the allowlist for this tab   | Unlocks, and the group stays as it is     |
 | Right-click, or Shift+click | Opens the picker                                            | Opens the picker                          |
 
-On an ordinary site, the second click brings your blockers back. On a listed site such as stripe.com it turns them off again, because that's what the allowlist says for that tab.
+With the automatic option on, the second click on an ordinary site brings your blockers back, and on a listed site such as stripe.com it turns them off again, because that's what the allowlist says for that tab. With the option off, the second click leaves the blockers as they are, and the third click switches them.
 
 ## Allowlisted sites
 
