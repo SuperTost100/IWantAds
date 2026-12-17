@@ -14,9 +14,9 @@
   },
   "readme": "README.md",
   "author": "IWantAds",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "tags": ["adblock", "privacy", "extensions", "toggle", "stripe", "zen browser"],
   "createdAt": "2026-08-30",
-  "updatedAt": "2026-08-31",
+  "updatedAt": "2026-12-17T12:00:00Z",
   "fork": ["zen", "firefox"]
 }
