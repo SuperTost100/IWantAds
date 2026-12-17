@@ -38,6 +38,17 @@ export function idsToDisable(configuredIds, isEnabled) {
 }
 
 /**
+ * The snapshot to save when adsWanted turns on: the ids an earlier switch saved
+ * and never re-enabled, plus the ids this switch disables. Keeping the earlier
+ * ids means a switch that stopped halfway can't drop them from the list.
+ * @param {string[]} previous
+ * @param {string[]} toDisable
+ */
+export function nextSnapshot(previous, toDisable) {
+  return [...new Set([...previous, ...toDisable])];
+}
+
+/**
  * When turning adsWanted off: re-enable only ids we previously disabled.
  * @param {string[]} snapshot
  * @param {(id: string) => boolean} isCurrentlyDisabled

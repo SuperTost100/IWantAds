@@ -43,6 +43,10 @@
     return configuredIds.filter((id) => isEnabled(id));
   }
 
+  function nextSnapshot(previous, toDisable) {
+    return [...new Set([...previous, ...toDisable])];
+  }
+
   function idsToReenable(snapshot, isCurrentlyDisabled) {
     return snapshot.filter((id) => isCurrentlyDisabled(id));
   }
@@ -155,16 +159,24 @@
       );
   }
 
-  async function applyAdsWanted(want) {
-    const rawIds = getConfiguredIds();
-
-    if (!rawIds.length) {
-      log("no extensions selected — right-click the button to pick some");
-      setBool(PREF_ADS, want);
-      return;
+  function readSnapshot() {
+    try {
+      const snapshot = JSON.parse(prefString(PREF_SNAP, "[]") || "[]");
+      return Array.isArray(snapshot) ? snapshot : [];
+    } catch {
+      return [];
     }
+  }
 
+  async function applyAdsWanted(want) {
     if (want) {
+      const rawIds = getConfiguredIds();
+      if (!rawIds.length) {
+        log("no extensions selected — right-click the button to pick some");
+        setBool(PREF_ADS, want);
+        return;
+      }
+
       const enabledMap = {};
       await Promise.all(
         rawIds.map(async (id) => {
@@ -173,7 +185,10 @@
         })
       );
       const toDisable = idsToDisable(rawIds, (id) => enabledMap[id]);
-      setString(PREF_SNAP, JSON.stringify(toDisable));
+      setString(PREF_SNAP, JSON.stringify(nextSnapshot(readSnapshot(), toDisable)));
+      // Record the switch before touching extensions, so a switch that stops halfway
+      // still shows as ON and the next click turns the snapshot back on.
+      setBool(PREF_ADS, true);
       await Promise.all(
         toDisable.map(async (id) => {
           const addon = await AddonManager.getAddonByID(id);
@@ -186,14 +201,7 @@
         })
       );
     } else {
-      let snapshot = [];
-      try {
-        snapshot = JSON.parse(prefString(PREF_SNAP, "[]") || "[]");
-      } catch {
-        snapshot = [];
-      }
-      if (!Array.isArray(snapshot)) snapshot = [];
-
+      const snapshot = readSnapshot();
       const disabledMap = {};
       await Promise.all(
         snapshot.map(async (id) => {
@@ -268,12 +276,12 @@
       } else {
         setBool(PREF_ADS, adsWanted);
       }
-      updateButton();
       log("state", { adsWanted, locked, host: selectedHost() });
     } catch (e) {
       console.error("[IWantAds] setState failed", e);
     } finally {
       applying = false;
+      updateButton();
     }
   }
 
