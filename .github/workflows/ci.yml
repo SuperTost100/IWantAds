@@ -17,8 +17,8 @@ jobs:
     name: check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Parse JSON manifests
@@ -36,4 +36,4 @@ jobs:
       - name: Run logic tests
         run: node check.mjs
       - name: Lint CSS
-        run: npx --yes stylelint@17.16.0 userChrome.css
+        run: npx --yes stylelint@18.2.0 userChrome.css
