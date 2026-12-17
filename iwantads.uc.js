@@ -277,11 +277,17 @@
     }
   }
 
-  let applying = false;
+  // One switch at a time for the whole profile: every window loads its own copy of
+  // this script, but they share the extensions and the snapshot. Services is the
+  // same object in every window, and the guard goes away with the browser session.
+  const guard = (Services.IWantAdsSwitch ??= { applying: false, missedSync: false });
 
   async function setState(adsWanted, locked) {
-    if (applying) return;
-    applying = true;
+    if (guard.applying) {
+      guard.missedSync = true;
+      return;
+    }
+    guard.applying = true;
     try {
       const prev = prefBool(PREF_ADS, false);
       setBool(PREF_LOCKED, locked);
@@ -294,8 +300,14 @@
     } catch (e) {
       console.error("[IWantAds] setState failed", e);
     } finally {
-      applying = false;
+      guard.applying = false;
       updateButton();
+      // A tab switch, a redirect or another window coming to the front was skipped
+      // during this switch: check the tab of the window the user is in now.
+      if (guard.missedSync) {
+        guard.missedSync = false;
+        Services.wm.getMostRecentWindow("navigator:browser")?.IWantAds?.syncAuto();
+      }
     }
   }
 
@@ -315,6 +327,14 @@
   }
 
   async function syncAuto() {
+    // The state is shared by every window, so only the window the user is in
+    // follows its selected tab. The others would switch the group behind it.
+    if (Services.wm.getMostRecentWindow("navigator:browser") !== win) return;
+    // The state is still changing: setState checks the tab again when it's done.
+    if (guard.applying) {
+      guard.missedSync = true;
+      return;
+    }
     const next = nextAutoState({
       auto: prefBool(PREF_AUTO, true),
       locked: prefBool(PREF_LOCKED, false),
@@ -340,11 +360,6 @@
 
   function ensurePanel(doc) {
     let panel = doc.getElementById(PANEL_ID);
-    // Recreate if an older XUL scrollbox panel is still cached in this window.
-    if (panel && !panel.querySelector("div.iwantads-ext-scroll")) {
-      panel.remove();
-      panel = null;
-    }
     if (panel) return panel;
 
     panel = doc.createXULElement("panel");
@@ -589,6 +604,15 @@
       }
     }
 
+    // Another window may switch the group: redraw this window's button.
+    const stateObserver = { observe: () => win.IWantAds.updateButton() };
+    for (const p of [PREF_ADS, PREF_LOCKED]) {
+      Services.prefs.addObserver(p, stateObserver);
+    }
+
+    // The window the user comes back to takes over the group.
+    win.addEventListener("activate", () => win.IWantAds.syncAuto());
+
     win.addEventListener(
       "unload",
       () => {
@@ -603,6 +627,9 @@
           } catch {
             /* ignore */
           }
+        }
+        for (const p of [PREF_ADS, PREF_LOCKED]) {
+          Services.prefs.removeObserver(p, stateObserver);
         }
       },
       { once: true }
