@@ -2,13 +2,35 @@
  * Pure helpers for IWantAds — shared by Node check and mirrored in iwantads.uc.js.
  */
 
-/** @param {string} raw */
+/**
+ * Split the allowlist on commas and newlines and keep only the host of each
+ * entry, so a pasted URL, a port or a trailing dot still matches.
+ * @param {string} raw
+ */
 export function parseList(raw) {
   if (!raw || typeof raw !== "string") return [];
   return raw
     .split(/[\n,]+/)
-    .map((s) => s.trim().toLowerCase())
+    .map((s) =>
+      s
+        .trim()
+        .toLowerCase()
+        .replace(/^[a-z][a-z0-9+.-]*:\/\//, "")
+        .replace(/[/:?#].*$/, "")
+        .replace(/\.$/, "")
+    )
     .filter(Boolean);
+}
+
+/**
+ * Up to 0.2.2 the default allowlist was "stripe.com\ncheckout.stripe.com", and
+ * Sine's one-line field joins it into "stripe.comcheckout.stripe.com", which
+ * matches nothing. Replace either form with "stripe.com" when it is a whole
+ * entry, and leave every other entry as it is.
+ * @param {string} raw
+ */
+export function fixOldDefault(raw) {
+  return raw.replace(/(^|[\s,])stripe\.com\n?checkout\.stripe\.com(?=$|[\s,])/g, "$1stripe.com");
 }
 
 /**

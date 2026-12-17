@@ -22,14 +22,15 @@
   },
   {
     "type": "text",
-    "label": "Hosts, one per line (or comma). `stripe.com` matches itself and `*.stripe.com`.",
+    "label": "Hosts, separated by commas. `stripe.com` matches itself and `*.stripe.com`.",
     "size": "12px"
   },
   {
     "type": "string",
     "property": "extensions.iwantads.allowlist",
     "label": "Allowlist hosts",
-    "defaultValue": "stripe.com\ncheckout.stripe.com"
+    "placeholder": "stripe.com, example.com",
+    "defaultValue": "stripe.com"
   },
   {
     "type": "separator",

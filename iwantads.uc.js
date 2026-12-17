@@ -16,6 +16,7 @@
   const PREF_ADS = "extensions.iwantads.adsWanted";
   const PREF_LOCKED = "extensions.iwantads.locked";
   const PREF_SNAP = "extensions.iwantads.snapshot";
+  const DEFAULT_ALLOW = "stripe.com";
   const WIDGET_ID = "iwantads-button";
   const PANEL_ID = "iwantads-panel";
 
@@ -24,8 +25,19 @@
     if (!raw || typeof raw !== "string") return [];
     return raw
       .split(/[\n,]+/)
-      .map((s) => s.trim().toLowerCase())
+      .map((s) =>
+        s
+          .trim()
+          .toLowerCase()
+          .replace(/^[a-z][a-z0-9+.-]*:\/\//, "")
+          .replace(/[/:?#].*$/, "")
+          .replace(/\.$/, "")
+      )
       .filter(Boolean);
+  }
+
+  function fixOldDefault(raw) {
+    return raw.replace(/(^|[\s,])stripe\.com\n?checkout\.stripe\.com(?=$|[\s,])/g, "$1stripe.com");
   }
 
   function hostMatches(host, patterns) {
@@ -252,7 +264,7 @@
   }
 
   function onAllowlistNow() {
-    return hostMatches(selectedHost(), parseList(prefString(PREF_ALLOW, "")));
+    return hostMatches(selectedHost(), parseList(prefString(PREF_ALLOW, DEFAULT_ALLOW)));
   }
 
   function updateButton() {
@@ -639,6 +651,11 @@
   if (!Services.prefs.prefHasUserValue(PREF_ADS)) setBool(PREF_ADS, false);
   if (!Services.prefs.prefHasUserValue(PREF_LOCKED)) setBool(PREF_LOCKED, false);
   if (!Services.prefs.prefHasUserValue(PREF_SNAP)) setString(PREF_SNAP, "[]");
+
+  // The allowlist default of 0.2.2 and earlier matches nothing in Sine's field.
+  const allow = prefString(PREF_ALLOW, DEFAULT_ALLOW);
+  const fixedAllow = fixOldDefault(allow);
+  if (fixedAllow !== allow) setString(PREF_ALLOW, fixedAllow);
 
   win.IWantAds = {
     onManualClick,

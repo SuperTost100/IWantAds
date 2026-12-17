@@ -4,6 +4,7 @@ import * as logic from "./iwa-logic.mjs";
 
 const {
   parseList,
+  fixOldDefault,
   hostMatches,
   idsToDisable,
   nextSnapshot,
@@ -25,6 +26,24 @@ for (const [name, fn] of Object.entries(logic)) {
 assert.deepEqual(parseList("a.com, b.com\nc.com"), ["a.com", "b.com", "c.com"]);
 assert.deepEqual(parseList(""), []);
 assert.deepEqual(parseList(null), []);
+// a pasted URL, a port or a trailing dot keeps only the host
+assert.deepEqual(
+  parseList("https://Example.com/checkout?step=2, localhost:3000\nexample.org."),
+  ["example.com", "localhost", "example.org"]
+);
+assert.deepEqual(parseList("*.stripe.com"), ["*.stripe.com"]);
+assert.equal(hostMatches("example.com", parseList("https://example.com/checkout")), true);
+
+// fixOldDefault: only the 0.2.2 default as a whole entry, in either form
+assert.equal(fixOldDefault("stripe.com\ncheckout.stripe.com"), "stripe.com");
+assert.equal(fixOldDefault("stripe.comcheckout.stripe.com, example.com"), "stripe.com, example.com");
+assert.equal(fixOldDefault("a.com,stripe.comcheckout.stripe.com"), "a.com,stripe.com");
+assert.equal(
+  fixOldDefault("payments-stripe.com\ncheckout.stripe.com"),
+  "payments-stripe.com\ncheckout.stripe.com"
+);
+assert.equal(fixOldDefault("xstripe.comcheckout.stripe.com"), "xstripe.comcheckout.stripe.com");
+assert.equal(fixOldDefault("stripe.com, example.com"), "stripe.com, example.com");
 
 // hostMatches — exact + DNS suffix + *.domain
 assert.equal(hostMatches("stripe.com", ["stripe.com"]), true);
