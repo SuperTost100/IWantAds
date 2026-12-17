@@ -168,6 +168,17 @@
     }
   }
 
+  // Runs fn for every id and waits for all of them, so the switch guard stays up
+  // until no AddonManager call is still running. Returns the ids that failed.
+  async function settleEach(ids, fn) {
+    const results = await Promise.allSettled(ids.map(fn));
+    const failed = ids.filter((_, i) => results[i].status === "rejected");
+    for (const r of results) {
+      if (r.status === "rejected") console.error("[IWantAds]", r.reason);
+    }
+    return failed;
+  }
+
   async function applyAdsWanted(want) {
     if (want) {
       const rawIds = getConfiguredIds();
@@ -189,17 +200,20 @@
       // Record the switch before touching extensions, so a switch that stops halfway
       // still shows as ON and the next click turns the snapshot back on.
       setBool(PREF_ADS, true);
-      await Promise.all(
-        toDisable.map(async (id) => {
-          const addon = await AddonManager.getAddonByID(id);
-          if (addon) {
-            await setAddonEnabled(addon, false);
-            log("disabled", id);
-          } else {
-            log("missing addon", id);
-          }
-        })
-      );
+      const failed = await settleEach(toDisable, async (id) => {
+        const addon = await AddonManager.getAddonByID(id);
+        if (addon) {
+          await setAddonEnabled(addon, false);
+          log("disabled", id);
+        } else {
+          log("missing addon", id);
+        }
+      });
+      if (failed.length) {
+        // These stayed on, so IWantAds didn't turn them off and mustn't turn them on later.
+        setString(PREF_SNAP, JSON.stringify(readSnapshot().filter((id) => !failed.includes(id))));
+        throw new Error(`could not disable ${failed.join(", ")}`);
+      }
     } else {
       const snapshot = readSnapshot();
       const disabledMap = {};
@@ -210,15 +224,15 @@
         })
       );
       const toEnable = idsToReenable(snapshot, (id) => disabledMap[id]);
-      await Promise.all(
-        toEnable.map(async (id) => {
-          const addon = await AddonManager.getAddonByID(id);
-          if (addon) {
-            await setAddonEnabled(addon, true);
-            log("enabled", id);
-          }
-        })
-      );
+      const failed = await settleEach(toEnable, async (id) => {
+        const addon = await AddonManager.getAddonByID(id);
+        if (addon) {
+          await setAddonEnabled(addon, true);
+          log("enabled", id);
+        }
+      });
+      // Keep the snapshot, so the next switch tries the failed ones again.
+      if (failed.length) throw new Error(`could not enable ${failed.join(", ")}`);
       setString(PREF_SNAP, "[]");
     }
 

@@ -14,7 +14,8 @@ const {
 
 // iwantads.uc.js can't import iwa-logic.mjs, so it carries a copy of each function.
 // Fail when a copy differs from the tested one.
-const squash = (text) => text.replace(/\s+/g, " ");
+// Only indentation may differ: a moved line break can change what the code does.
+const squash = (text) => text.split("\n").map((line) => line.trim()).join("\n");
 const shipped = squash(readFileSync(new URL("./iwantads.uc.js", import.meta.url), "utf8"));
 for (const [name, fn] of Object.entries(logic)) {
   assert.ok(shipped.includes(squash(fn.toString())), `iwantads.uc.js has a different copy of ${name}`);
