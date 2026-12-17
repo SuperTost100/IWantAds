@@ -277,15 +277,17 @@
     }
   }
 
-  let applying = false;
-  let missedSync = false;
+  // One switch at a time for the whole profile: every window loads its own copy of
+  // this script, but they share the extensions and the snapshot. Services is the
+  // same object in every window, and the guard goes away with the browser session.
+  const guard = (Services.IWantAdsSwitch ??= { applying: false, missedSync: false });
 
   async function setState(adsWanted, locked) {
-    if (applying) {
-      missedSync = true;
+    if (guard.applying) {
+      guard.missedSync = true;
       return;
     }
-    applying = true;
+    guard.applying = true;
     try {
       const prev = prefBool(PREF_ADS, false);
       setBool(PREF_LOCKED, locked);
@@ -298,12 +300,13 @@
     } catch (e) {
       console.error("[IWantAds] setState failed", e);
     } finally {
-      applying = false;
+      guard.applying = false;
       updateButton();
-      // A tab switch or a redirect during this switch was skipped: check the tab now.
-      if (missedSync) {
-        missedSync = false;
-        syncAuto();
+      // A tab switch, a redirect or another window coming to the front was skipped
+      // during this switch: check the tab of the window the user is in now.
+      if (guard.missedSync) {
+        guard.missedSync = false;
+        Services.wm.getMostRecentWindow("navigator:browser")?.IWantAds?.syncAuto();
       }
     }
   }
@@ -328,8 +331,8 @@
     // follows its selected tab. The others would switch the group behind it.
     if (Services.wm.getMostRecentWindow("navigator:browser") !== win) return;
     // The state is still changing: setState checks the tab again when it's done.
-    if (applying) {
-      missedSync = true;
+    if (guard.applying) {
+      guard.missedSync = true;
       return;
     }
     const next = nextAutoState({
