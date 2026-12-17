@@ -30,3 +30,11 @@ CI runs the same test on Node 24, and also parses every JSON file in the reposit
 ## Why the repository stays public
 
 Sine reads `theme.json` and the files it lists from `raw.githubusercontent.com`, so installs and updates stop working if the repository goes private.
+
+## Release a new version
+
+Sine updates an installed copy of the mod only when `updatedAt` in `theme.json` on `main` is later than the installed copy's `updatedAt`. It doesn't compare `version`. So for every release:
+
+1. Bump `version` in `theme.json`.
+2. Set `updatedAt` to the current time as a full ISO timestamp, such as `2026-12-17T12:00:00Z`. A date alone, such as `2026-12-17`, stops a second release on the same day from reaching anyone who updated earlier that day.
+3. Merge to `main`. Sine reads the files from there, so the merge is the release.
