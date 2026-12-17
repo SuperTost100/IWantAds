@@ -43,6 +43,10 @@
     return configuredIds.filter((id) => isEnabled(id));
   }
 
+  function nextSnapshot(previous, toDisable) {
+    return [...new Set([...previous, ...toDisable])];
+  }
+
   function idsToReenable(snapshot, isCurrentlyDisabled) {
     return snapshot.filter((id) => isCurrentlyDisabled(id));
   }
@@ -155,16 +159,35 @@
       );
   }
 
-  async function applyAdsWanted(want) {
-    const rawIds = getConfiguredIds();
-
-    if (!rawIds.length) {
-      log("no extensions selected — right-click the button to pick some");
-      setBool(PREF_ADS, want);
-      return;
+  function readSnapshot() {
+    try {
+      const snapshot = JSON.parse(prefString(PREF_SNAP, "[]") || "[]");
+      return Array.isArray(snapshot) ? snapshot : [];
+    } catch {
+      return [];
     }
+  }
 
+  // Runs fn for every id and waits for all of them, so the switch guard stays up
+  // until no AddonManager call is still running. Returns the ids that failed.
+  async function settleEach(ids, fn) {
+    const results = await Promise.allSettled(ids.map(fn));
+    const failed = ids.filter((_, i) => results[i].status === "rejected");
+    for (const r of results) {
+      if (r.status === "rejected") console.error("[IWantAds]", r.reason);
+    }
+    return failed;
+  }
+
+  async function applyAdsWanted(want) {
     if (want) {
+      const rawIds = getConfiguredIds();
+      if (!rawIds.length) {
+        log("no extensions selected — right-click the button to pick some");
+        setBool(PREF_ADS, want);
+        return;
+      }
+
       const enabledMap = {};
       await Promise.all(
         rawIds.map(async (id) => {
@@ -173,27 +196,26 @@
         })
       );
       const toDisable = idsToDisable(rawIds, (id) => enabledMap[id]);
-      setString(PREF_SNAP, JSON.stringify(toDisable));
-      await Promise.all(
-        toDisable.map(async (id) => {
-          const addon = await AddonManager.getAddonByID(id);
-          if (addon) {
-            await setAddonEnabled(addon, false);
-            log("disabled", id);
-          } else {
-            log("missing addon", id);
-          }
-        })
-      );
-    } else {
-      let snapshot = [];
-      try {
-        snapshot = JSON.parse(prefString(PREF_SNAP, "[]") || "[]");
-      } catch {
-        snapshot = [];
+      setString(PREF_SNAP, JSON.stringify(nextSnapshot(readSnapshot(), toDisable)));
+      // Record the switch before touching extensions, so a switch that stops halfway
+      // still shows as ON and the next click turns the snapshot back on.
+      setBool(PREF_ADS, true);
+      const failed = await settleEach(toDisable, async (id) => {
+        const addon = await AddonManager.getAddonByID(id);
+        if (addon) {
+          await setAddonEnabled(addon, false);
+          log("disabled", id);
+        } else {
+          log("missing addon", id);
+        }
+      });
+      if (failed.length) {
+        // These stayed on, so IWantAds didn't turn them off and mustn't turn them on later.
+        setString(PREF_SNAP, JSON.stringify(readSnapshot().filter((id) => !failed.includes(id))));
+        throw new Error(`could not disable ${failed.join(", ")}`);
       }
-      if (!Array.isArray(snapshot)) snapshot = [];
-
+    } else {
+      const snapshot = readSnapshot();
       const disabledMap = {};
       await Promise.all(
         snapshot.map(async (id) => {
@@ -202,15 +224,15 @@
         })
       );
       const toEnable = idsToReenable(snapshot, (id) => disabledMap[id]);
-      await Promise.all(
-        toEnable.map(async (id) => {
-          const addon = await AddonManager.getAddonByID(id);
-          if (addon) {
-            await setAddonEnabled(addon, true);
-            log("enabled", id);
-          }
-        })
-      );
+      const failed = await settleEach(toEnable, async (id) => {
+        const addon = await AddonManager.getAddonByID(id);
+        if (addon) {
+          await setAddonEnabled(addon, true);
+          log("enabled", id);
+        }
+      });
+      // Keep the snapshot, so the next switch tries the failed ones again.
+      if (failed.length) throw new Error(`could not enable ${failed.join(", ")}`);
       setString(PREF_SNAP, "[]");
     }
 
@@ -268,12 +290,12 @@
       } else {
         setBool(PREF_ADS, adsWanted);
       }
-      updateButton();
       log("state", { adsWanted, locked, host: selectedHost() });
     } catch (e) {
       console.error("[IWantAds] setState failed", e);
     } finally {
       applying = false;
+      updateButton();
     }
   }
 

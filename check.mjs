@@ -1,12 +1,25 @@
 import assert from "node:assert/strict";
-import {
+import { readFileSync } from "node:fs";
+import * as logic from "./iwa-logic.mjs";
+
+const {
   parseList,
   hostMatches,
   idsToDisable,
+  nextSnapshot,
   idsToReenable,
   nextAutoState,
   nextManualClick,
-} from "./iwa-logic.mjs";
+} = logic;
+
+// iwantads.uc.js can't import iwa-logic.mjs, so it carries a copy of each function.
+// Fail when a copy differs from the tested one.
+// Only indentation may differ: a moved line break can change what the code does.
+const squash = (text) => text.split("\n").map((line) => line.trim()).join("\n");
+const shipped = squash(readFileSync(new URL("./iwantads.uc.js", import.meta.url), "utf8"));
+for (const [name, fn] of Object.entries(logic)) {
+  assert.ok(shipped.includes(squash(fn.toString())), `iwantads.uc.js has a different copy of ${name}`);
+}
 
 // parseList
 assert.deepEqual(parseList("a.com, b.com\nc.com"), ["a.com", "b.com", "c.com"]);
@@ -27,6 +40,13 @@ const enabled = new Set(["ublock", "clearurls"]); // badger already off
 assert.deepEqual(
   idsToDisable(configured, (id) => enabled.has(id)),
   ["ublock", "clearurls"]
+);
+
+// a snapshot left by a switch that stopped halfway keeps its ids
+assert.deepEqual(nextSnapshot([], ["ublock"]), ["ublock"]);
+assert.deepEqual(
+  nextSnapshot(["ublock", "badger"], ["clearurls", "ublock"]),
+  ["ublock", "badger", "clearurls"]
 );
 
 const snapshot = ["ublock", "clearurls"];

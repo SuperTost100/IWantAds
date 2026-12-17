@@ -10,7 +10,7 @@ Some sites break when an ad blocker is on, and payment pages are the usual case.
 
 When the group turns off, IWantAds checks which of the selected extensions are enabled right now, saves that list as a snapshot and disables them. When the group comes back, it re-enables only the extensions in the snapshot that are still disabled. An extension you had already turned off before the switch stays off, and one you turned back on by hand in the meantime is left alone.
 
-If you clear the whole selection in the picker while the group is off, the next switch turns nothing back on, because IWantAds stops before it reads the snapshot. Turn the group back on before you empty the selection.
+The group always comes back from the snapshot, even if you changed or cleared the selection in the picker while it was off. If a switch stops halfway, because the browser quit or an extension refused to change, the extensions it already turned off stay in the snapshot, so they come back on the next time the group does.
 
 The allowlist is checked when you switch tabs and when the selected tab loads a new address. Only `http` and `https` pages count, so `about:` pages and local files never match.
 

@@ -11,9 +11,9 @@ Sine reads the mod straight from this repository: `theme.json` and the files it 
 | `iwa-logic.mjs`    | The toggle and allowlist rules as plain functions that Node can import          |
 | `userChrome.css`   | The button icons and the picker's layout                                        |
 | `preferences.json` | The settings Sine shows for the mod                                             |
-| `check.mjs`        | Tests for the functions in `iwa-logic.mjs`                                      |
+| `check.mjs`        | Tests for `iwa-logic.mjs`, and a check that `iwantads.uc.js` has the same copy  |
 
-`iwantads.uc.js` can't import a module, so it carries a copy of the functions in `iwa-logic.mjs`. When you change a rule, change it in both files.
+`iwantads.uc.js` can't import a module, so it carries a copy of the functions in `iwa-logic.mjs`. When you change a rule, change it in both files. `check.mjs` fails if a copy in `iwantads.uc.js` differs from the function in `iwa-logic.mjs`.
 
 ## Run the checks
 
