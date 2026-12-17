@@ -12,7 +12,7 @@ When the group turns off, IWantAds checks which of the selected extensions are e
 
 The group always comes back from the snapshot, even if you changed or cleared the selection in the picker while it was off. If a switch stops halfway, because the browser quit or an extension refused to change, the extensions it already turned off stay in the snapshot, so they come back on the next time the group does.
 
-The allowlist is checked when you switch tabs and when the selected tab loads a new address. Only `http` and `https` pages count, so `about:` pages and local files never match.
+The allowlist is checked when you switch tabs and when the selected tab loads a new address. Only `http` and `https` pages count, so `about:` pages and local files never match. With several windows open, only the window you used last follows its selected tab, and every window's button shows the same state.
 
 ## What it stores
 
