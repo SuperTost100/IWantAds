@@ -4,7 +4,8 @@
 
 /**
  * Split the allowlist on commas and newlines and keep only the host of each
- * entry, so a pasted URL, a port or a trailing dot still matches.
+ * entry, so a pasted URL, credentials, a port or a trailing dot still match.
+ * An IPv6 address keeps its colons, with or without brackets.
  * @param {string} raw
  */
 export function parseList(raw) {
@@ -16,7 +17,10 @@ export function parseList(raw) {
         .trim()
         .toLowerCase()
         .replace(/^[a-z][a-z0-9+.-]*:\/\//, "")
-        .replace(/[/:?#].*$/, "")
+        .replace(/[/?#].*$/, "")
+        .replace(/^.*@/, "")
+        .replace(/^\[([^\]]*)\].*$/, "$1")
+        .replace(/^([^:]*):\d*$/, "$1")
         .replace(/\.$/, "")
     )
     .filter(Boolean);

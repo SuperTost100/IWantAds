@@ -30,7 +30,10 @@
           .trim()
           .toLowerCase()
           .replace(/^[a-z][a-z0-9+.-]*:\/\//, "")
-          .replace(/[/:?#].*$/, "")
+          .replace(/[/?#].*$/, "")
+          .replace(/^.*@/, "")
+          .replace(/^\[([^\]]*)\].*$/, "$1")
+          .replace(/^([^:]*):\d*$/, "$1")
           .replace(/\.$/, "")
       )
       .filter(Boolean);

@@ -32,6 +32,11 @@ assert.deepEqual(
   ["example.com", "localhost", "example.org"]
 );
 assert.deepEqual(parseList("*.stripe.com"), ["*.stripe.com"]);
+// credentials in a URL, and IPv6 literals with or without brackets and a port
+assert.deepEqual(parseList("https://user:pw@Example.com:8443/pay"), ["example.com"]);
+assert.deepEqual(parseList("2001:db8::1"), ["2001:db8::1"]);
+assert.deepEqual(parseList("http://[2001:db8::1]:3000/x\n[::1]"), ["2001:db8::1", "::1"]);
+assert.equal(hostMatches("2001:db8::1", parseList("2001:db8::1")), true);
 assert.equal(hostMatches("example.com", parseList("https://example.com/checkout")), true);
 
 // fixOldDefault: only the 0.2.2 default as a whole entry, in either form
