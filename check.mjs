@@ -25,6 +25,13 @@ for (const [name, fn] of Object.entries(logic)) {
 assert.deepEqual(parseList("a.com, b.com\nc.com"), ["a.com", "b.com", "c.com"]);
 assert.deepEqual(parseList(""), []);
 assert.deepEqual(parseList(null), []);
+// a pasted URL, a port or a trailing dot keeps only the host
+assert.deepEqual(
+  parseList("https://Example.com/checkout?step=2, localhost:3000\nexample.org."),
+  ["example.com", "localhost", "example.org"]
+);
+assert.deepEqual(parseList("*.stripe.com"), ["*.stripe.com"]);
+assert.equal(hostMatches("example.com", parseList("https://example.com/checkout")), true);
 
 // hostMatches — exact + DNS suffix + *.domain
 assert.equal(hostMatches("stripe.com", ["stripe.com"]), true);

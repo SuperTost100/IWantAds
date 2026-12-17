@@ -2,12 +2,23 @@
  * Pure helpers for IWantAds — shared by Node check and mirrored in iwantads.uc.js.
  */
 
-/** @param {string} raw */
+/**
+ * Split the allowlist on commas and newlines and keep only the host of each
+ * entry, so a pasted URL, a port or a trailing dot still matches.
+ * @param {string} raw
+ */
 export function parseList(raw) {
   if (!raw || typeof raw !== "string") return [];
   return raw
     .split(/[\n,]+/)
-    .map((s) => s.trim().toLowerCase())
+    .map((s) =>
+      s
+        .trim()
+        .toLowerCase()
+        .replace(/^[a-z][a-z0-9+.-]*:\/\//, "")
+        .replace(/[/:?#].*$/, "")
+        .replace(/\.$/, "")
+    )
     .filter(Boolean);
 }
 
