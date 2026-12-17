@@ -72,7 +72,7 @@ With the automatic option on, the second click on an ordinary site brings your b
 
 In **Sine Mods**, click the gear on the IWantAds entry. Type the hosts in **Allowlist hosts**, separated by commas, because the field is a single line. `stripe.com` matches the site and all its subdomains, such as `checkout.stripe.com`, and `*.stripe.com` does the same. A host that only ends in the same letters, such as `evilstripe.com`, doesn't match.
 
-The default list is `stripe.com`. You can also paste a full address, such as `https://example.com/checkout`, and IWantAds keeps only the host. The automatic option, **Auto-disable IWA extensions when the selected tab is on an allowlisted host**, is on by default. **Log to Browser Console** prints what the mod does, for debugging.
+The default list is `stripe.com`. You can also paste a full address, such as `https://example.com/checkout`, and IWantAds keeps only the host. IPv6 addresses work with or without brackets. The automatic option, **Auto-disable IWA extensions when the selected tab is on an allowlisted host**, is on by default. **Log to Browser Console** prints what the mod does, for debugging.
 
 ## Documentation
 
