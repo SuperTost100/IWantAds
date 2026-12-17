@@ -36,6 +36,10 @@
       .filter(Boolean);
   }
 
+  function fixOldDefault(raw) {
+    return raw.replace(/(^|[\s,])stripe\.com\n?checkout\.stripe\.com(?=$|[\s,])/g, "$1stripe.com");
+  }
+
   function hostMatches(host, patterns) {
     if (!host) return false;
     const h = host.toLowerCase().replace(/\.$/, "");
@@ -648,12 +652,9 @@
   if (!Services.prefs.prefHasUserValue(PREF_LOCKED)) setBool(PREF_LOCKED, false);
   if (!Services.prefs.prefHasUserValue(PREF_SNAP)) setString(PREF_SNAP, "[]");
 
-  // Up to 0.2.2 the default allowlist was two lines, and Sine's one-line field
-  // joins them into "stripe.comcheckout.stripe.com", which matches nothing.
+  // The allowlist default of 0.2.2 and earlier matches nothing in Sine's field.
   const allow = prefString(PREF_ALLOW, DEFAULT_ALLOW);
-  const fixedAllow = allow
-    .replace("stripe.com\ncheckout.stripe.com", DEFAULT_ALLOW)
-    .replace("stripe.comcheckout.stripe.com", DEFAULT_ALLOW);
+  const fixedAllow = fixOldDefault(allow);
   if (fixedAllow !== allow) setString(PREF_ALLOW, fixedAllow);
 
   win.IWantAds = {

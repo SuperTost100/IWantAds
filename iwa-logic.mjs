@@ -23,6 +23,17 @@ export function parseList(raw) {
 }
 
 /**
+ * Up to 0.2.2 the default allowlist was "stripe.com\ncheckout.stripe.com", and
+ * Sine's one-line field joins it into "stripe.comcheckout.stripe.com", which
+ * matches nothing. Replace either form with "stripe.com" when it is a whole
+ * entry, and leave every other entry as it is.
+ * @param {string} raw
+ */
+export function fixOldDefault(raw) {
+  return raw.replace(/(^|[\s,])stripe\.com\n?checkout\.stripe\.com(?=$|[\s,])/g, "$1stripe.com");
+}
+
+/**
  * Exact host, DNS-label suffix (foo.stripe.com ↔ stripe.com), or *.domain.
  * @param {string} host
  * @param {string[]} patterns
